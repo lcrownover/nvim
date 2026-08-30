@@ -90,7 +90,7 @@ local languages = {
                         },
                         diagnostics = {
                             disable = { "missing-fields" },
-                            globals = { "vim", "Format", "Snacks", "ToggleWhitespaceVisibility" },
+                            globals = { "vim", "Format", "Snacks", "ToggleWhitespaceVisibility", "get" },
                         },
                         runtime = { version = "LuaJIT" },
                         workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
@@ -147,7 +147,6 @@ local languages = {
                 settings = {
                     gopls = {
                         staticcheck = true,
-                        -- buildFlags = { "-tags=2411" },
                     },
                 },
             }),
@@ -266,7 +265,7 @@ local gh = "https://github.com/"
 vim.pack.add({ { src = gh .. "nvim-treesitter/nvim-treesitter", version = "main" } })
 local ts = require("nvim-treesitter")
 ts.install { 'latex', 'regex' } -- install languages for compatibility outside ft
-local available_langauges = {} -- build a tiny cache
+local available_langauges = {}  -- build a tiny cache
 for _, lang in ipairs(ts.get_available()) do available_langauges[lang] = true end
 vim.api.nvim_create_autocmd("FileType", {
     callback = function()
@@ -289,6 +288,13 @@ vim.api.nvim_create_autocmd("PackChanged", {
 
         if name == "blink.cmp" and (kind == "install" or kind == "update") then
             vim.system({ "cargo", "build", "--release" }, { cwd = event.data.path }):wait()
+        end
+
+        if name == "markdown-preview.nvim" and (kind == "install" or kind == "update") then
+            if not event.data.active then
+                vim.cmd.packadd("markdown-preview.nvim")
+            end
+            vim.fn["mkdp#util#install"]()
         end
 
         ts.update()
@@ -320,7 +326,6 @@ vim.pack.add({
     gh .. "nvim-tree/nvim-web-devicons",
     gh .. "echasnovski/mini.icons",
     gh .. "nvim-lua/plenary.nvim",
-    -- gh .. "ray-x/guihua.lua", -- go things
     gh .. "MunifTanjim/nui.nvim",
     gh .. "rafamadriz/friendly-snippets",
 })
@@ -403,13 +408,6 @@ vim.api.nvim_create_autocmd("InsertEnter", {
             },
             completion = {
                 documentation = { auto_show = false },
-                -- list = {
-                --   selection = {
-                --     preselect = function(_)
-                --       return not require("blink.cmp").snippet_active({ direction = 1 })
-                --     end,
-                --   },
-                -- },
                 menu = {
                     draw = {
                         components = {
@@ -422,7 +420,6 @@ vim.api.nvim_create_autocmd("InsertEnter", {
                     },
                 },
             },
-            -- opts_extend = { "sources.default" },
         })
     end,
 })
@@ -514,12 +511,6 @@ require("neo-tree").setup({
 vim.keymap.set("n", "<c-b>", ":Neotree toggle<CR>", { silent = true, desc = "Toggle neo-tree" })
 vim.keymap.set("n", "<leader>b", ":Neotree reveal<CR>", { silent = true, desc = "Reveal active file with neo-tree" })
 
--- fancy golang integration
--- vim.pack.add({ gh .. "ray-x/go.nvim" })
--- require("go").setup({
---     lsp_inlay_hints = { enable = false },
--- })
-
 -- highlights comments with colors and stuff
 vim.pack.add({ gh .. "folke/todo-comments.nvim" })
 require("todo-comments").setup()
@@ -530,6 +521,7 @@ require("uv").setup({ picker_integration = true })
 
 -- love trouble, quickfixlist for diagnostics
 vim.pack.add({ gh .. "folke/trouble.nvim" })
+require("trouble").setup()
 vim.keymap.set("n", "<leader>tt", "<cmd>Trouble diagnostics toggle<cr>", { desc = "Trouble diagnostics" })
 
 -- quality of life for qfl
@@ -552,9 +544,8 @@ require("quicker").setup({
         },
     },
 })
-vim.keymap.set("n", "<leader>q", function()
-    require("quicker").toggle()
-end, { desc = "Toggle quickfix" })
+vim.keymap.set("n", "<leader>qq", function() require("quicker").toggle() end, { desc = "Toggle quickfix" })
+vim.keymap.set("n", "<leader>qc", function() vim.fn.setqflist({}) end, { desc = "Clear quickfix list" })
 
 -- creating matching tags automatically
 vim.pack.add({ gh .. "windwp/nvim-ts-autotag" })
@@ -622,11 +613,14 @@ require("nvim-highlight-colors").setup()
 
 -- markdown rendering and preview
 vim.pack.add({
-    'https://github.com/MeanderingProgrammer/render-markdown.nvim',
+    gh .. 'MeanderingProgrammer/render-markdown.nvim',
 })
 require("render-markdown").setup()
 vim.keymap.set("n", "<leader>md", function() require('render-markdown').toggle() end,
     { desc = "Markdown: Toggle formatting", silent = true })
+vim.pack.add({
+    gh .. 'iamcco/markdown-preview.nvim',
+})
 
 -- this flashes the current selection when I yank it
 vim.api.nvim_create_autocmd("TextYankPost", {
@@ -656,11 +650,6 @@ function Tprint(tbl, indent)
             print(formatting .. tostring(v))
         end
     end
-end
-
--- wipe the quickfixlist
-function ClearQuickfixList()
-    vim.fn.setqflist({})
 end
 
 -- centering screen on next find results
