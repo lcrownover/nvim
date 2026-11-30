@@ -402,7 +402,7 @@ fzf.setup({
 })
 
 -- autocomplete entries
-vim.pack.add({ { src = gh .. "saghen/blink.cmp", version = "v1" } })
+vim.pack.add({ { src = gh .. "saghen/blink.cmp", version = "v1", load = false } })
 vim.api.nvim_create_autocmd("InsertEnter", {
     once = true,
     callback = function()
@@ -484,6 +484,8 @@ end
 require("mason-tool-installer").setup({
     ensure_installed = tools,
     run_on_start = true,
+    start_delay = 3000,
+    debounce_hours = 12
 })
 
 -- i like a file tree, sue me
