@@ -303,10 +303,16 @@ vim.api.nvim_create_autocmd("PackChanged", {
 
 -- theme
 
-local theme = "sonokai"
-vim.pack.add({ gh .. "sainnhe/sonokai" })
-vim.g.sonokai_style = 'shusia'
-vim.g.sonokai_better_performance = 1
+local theme = "cyberdream"
+vim.pack.add({ gh .. "scottmckendry/cyberdream.nvim" })
+require("cyberdream").setup({
+    italic_comments = true,
+})
+
+-- local theme = "sonokai"
+-- vim.pack.add({ gh .. "sainnhe/sonokai" })
+-- vim.g.sonokai_style = 'shusia'
+-- vim.g.sonokai_better_performance = 1
 
 -- local theme = "onedark"
 -- vim.pack.add({ gh .. "olimorris/onedarkpro.nvim" })
