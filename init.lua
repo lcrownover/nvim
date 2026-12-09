@@ -199,6 +199,24 @@ local languages = {
             "terraform-ls",
         },
     },
+    puppet = {
+        -- openvox-editor-services isn't in lspconfig/mason; install it under rbenv:
+        --   gem install openvox-editor-services openvox
+        -- the server runs puppet-lint + voxpupuli plugins for diagnostics, but its
+        -- textDocument/formatting only aligns `=>` (and skips files > 4KB), so format
+        -- with `puppet-lint --fix` (installed as a dependency of the gem) instead
+        lsp = {
+            config = vim.tbl_deep_extend("force", default_lsp_config, {
+                cmd = { "openvox-languageserver", "--stdio" },
+                filetypes = { "puppet" },
+                root_markers = { { "Puppetfile", "metadata.json" }, ".git" },
+            }),
+            server = "openvox_ls",
+        },
+        linter = {},
+        formatter = { "puppet-lint", lsp_format = "fallback" },
+        tools = {},
+    },
     yaml = {
         lsp = {
             config = default_lsp_config,
@@ -600,6 +618,7 @@ conform.setup({
         yaml = languages.yaml.formatter,
         go = languages.go.formatter,
         json = languages.json.formatter,
+        puppet = languages.puppet.formatter,
         ["_"] = { "trim_whitespace" },
     },
 })
