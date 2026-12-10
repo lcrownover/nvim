@@ -356,7 +356,7 @@ vim.pack.add({
 
 
 -- tmux vim integration
-vim.pack.add({ gh .. "christoomey/vim-tmux-navigator" })
+-- vim.pack.add({ gh .. "christoomey/vim-tmux-navigator" })
 
 -- lsp spinner
 vim.pack.add({ gh .. "j-hui/fidget.nvim" })
@@ -654,7 +654,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     desc = "Highlight when yanking text",
     group = vim.api.nvim_create_augroup("highlight-yank", { clear = true }),
     callback = function()
-        vim.hl.on_yank({})
+        vim.hl.hl_op()
     end,
 })
 
@@ -689,6 +689,18 @@ vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>")
 -- better joining
 vim.keymap.set("n", "J", "mzJ`z")
 
+-- 0.13 made Q add multicursors; restore Q = replay last recorded macro
+vim.keymap.set("n", "Q", function()
+    local reg = vim.fn.reg_recorded()
+    return reg == "" and "" or ("@" .. reg)
+end, { expr = true, desc = "Replay last recorded macro" })
+vim.keymap.set("x", "Q", function()
+    if vim.fn.mode() == "V" then
+        return ":normal! @" .. vim.fn.reg_recorded() .. "<CR>"
+    end
+    return "Q"
+end, { silent = true, expr = true, desc = "Replay last macro on each selected line" })
+
 -- delete single character without copying into register
 vim.keymap.set("n", "x", '"_x')
 
@@ -721,11 +733,10 @@ vim.keymap.set("x", "<leader>r", '"ry:%s/<C-r>r/', { desc = "Find word and repla
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show diagnostic error messages" })
 vim.keymap.set("n", "gd", function() Snacks.picker.lsp_definitions() end, { desc = "LSP: Goto Definition" })
 vim.keymap.set("n", "gD", function() Snacks.picker.lsp_declarations() end, { desc = "LSP: Goto Declaration" })
-vim.keymap.set("n", "gr", function() Snacks.picker.lsp_references() end, { desc = "LSP: Goto References" })
 -- vim.keymap.set('n', "gi", fzf.lsp_implementations, { desc = "LSP: Goto Implementations" })
 vim.keymap.set('n', "<leader>ls", fzf.lsp_document_symbols, { desc = "LSP: Document Symbols" })
-vim.keymap.set("n", "<leader>lr", ":LspRestart<cr>", { desc = "LSP: Restart LSP server" })
-vim.keymap.set("n", "<leader>li", ":LspInfo<cr>", { desc = "LSP: Show LSP info" })
+vim.keymap.set("n", "<leader>lr", "<cmd>lsp restart<cr>", { desc = "LSP: Restart LSP server" })
+vim.keymap.set("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", { desc = "LSP: Show LSP info" })
 vim.keymap.set("n", "<leader>lh", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end,
     { desc = "LSP: Toggle LSP inlay hints" })
 vim.keymap.set("n", "gn", vim.lsp.buf.rename, { desc = "LSP: Rename Symbol" })
