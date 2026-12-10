@@ -278,27 +278,8 @@ local languages = {
 }
 local gh = "https://github.com/"
 
--- treesitter and auto-installer
--- vim.pack.add({ gh .. 'nvim-treesitter/playground' })
-vim.pack.add({ { src = gh .. "nvim-treesitter/nvim-treesitter", version = "main" } })
-local ts = require("nvim-treesitter")
-ts.install { 'latex', 'regex' } -- install languages for compatibility outside ft
-local available_langauges = {}  -- build a tiny cache
-for _, lang in ipairs(ts.get_available()) do available_langauges[lang] = true end
-vim.api.nvim_create_autocmd("FileType", {
-    callback = function()
-        local ft = vim.bo.filetype
-        if available_langauges[ft] then
-            ts.install(ft):await(function()
-                vim.treesitter.start()
-                vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-                vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-            end)
-        end
-    end
-})
-
--- Any build hooks get defined here
+-- Any build hooks get defined here, before any vim.pack.add so that
+-- install events for every plugin are caught
 vim.api.nvim_create_autocmd("PackChanged", {
     callback = function(event)
         local name = event.data.spec.name
@@ -315,7 +296,41 @@ vim.api.nvim_create_autocmd("PackChanged", {
             vim.fn["mkdp#util#install"]()
         end
 
-        ts.update()
+        if name == "nvim-treesitter" and kind == "update" then
+            if not event.data.active then
+                vim.cmd.packadd("nvim-treesitter")
+            end
+            require("nvim-treesitter").update()
+        end
+    end,
+})
+
+-- treesitter and auto-installer
+-- vim.pack.add({ gh .. 'nvim-treesitter/playground' })
+vim.pack.add({ { src = gh .. "nvim-treesitter/nvim-treesitter", version = "main" } })
+local ts = require("nvim-treesitter")
+ts.install { 'latex', 'regex' } -- install languages for compatibility outside ft
+local available_langauges = {}  -- build a tiny cache
+for _, lang in ipairs(ts.get_available()) do available_langauges[lang] = true end
+vim.api.nvim_create_autocmd("FileType", {
+    callback = function(args)
+        local buf = args.buf
+        -- map filetype to parser name (e.g. sh -> bash, typescriptreact -> tsx)
+        local lang = vim.treesitter.language.get_lang(args.match)
+        if not lang or not available_langauges[lang] then
+            return
+        end
+        ts.install(lang):await(function()
+            -- install is async; the user may have closed or left this buffer
+            if not vim.api.nvim_buf_is_valid(buf) then
+                return
+            end
+            vim.treesitter.start(buf, lang)
+            vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+                vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+            end
+        end)
     end,
 })
 
