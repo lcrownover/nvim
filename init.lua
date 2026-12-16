@@ -285,10 +285,6 @@ vim.api.nvim_create_autocmd("PackChanged", {
         local name = event.data.spec.name
         local kind = event.data.kind
 
-        if name == "blink.cmp" and (kind == "install" or kind == "update") then
-            vim.system({ "cargo", "build", "--release" }, { cwd = event.data.path }):wait()
-        end
-
         if name == "markdown-preview.nvim" and (kind == "install" or kind == "update") then
             if not event.data.active then
                 vim.cmd.packadd("markdown-preview.nvim")
@@ -434,8 +430,12 @@ fzf.setup({
     },
 })
 
+vim.pack.add({ 'https://github.com/saghen/blink.lib', 'https://github.com/saghen/blink.cmp' })
+local cmp = require('blink.cmp')
+cmp.build():pwait()
+cmp.setup()
+
 -- autocomplete entries
-vim.pack.add({ { src = gh .. "saghen/blink.cmp", version = "v1", load = false } })
 vim.api.nvim_create_autocmd("InsertEnter", {
     once = true,
     callback = function()
