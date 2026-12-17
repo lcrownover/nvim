@@ -80,225 +80,237 @@ vim.opt.foldtext = ""
 
 local default_lsp_config = { inlay_hints = { enabled = false } }
 local languages = {
-    lua = {
-        lsp = {
-            config = vim.tbl_deep_extend("force", default_lsp_config, {
-                settings = {
-                    Lua = {
-                        completion = {
-                            callSnippet = "Replace",
-                        },
-                        diagnostics = {
-                            disable = { "missing-fields" },
-                            globals = { "vim", "Format", "Snacks", "ToggleWhitespaceVisibility", "get" },
-                        },
-                        runtime = { version = "LuaJIT" },
-                        workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
-                    },
-                },
-            }),
-            server = "lua_ls",
+  lua = {
+    lsp = {
+      config = vim.tbl_deep_extend("force", default_lsp_config, {
+        settings = {
+          Lua = {
+            completion = {
+              callSnippet = "Replace",
+            },
+            diagnostics = {
+              disable = { "missing-fields" },
+              globals = { "vim", "Format", "Snacks", "ToggleWhitespaceVisibility", "get" },
+            },
+            runtime = { version = "LuaJIT" },
+            workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+          },
         },
-        linter = { "luacheck" },
-        formatter = { "stylua" },
+      }),
+      server = "lua_ls",
+    },
+    linter = { "luacheck" },
+    formatter = { "stylua" },
+    tools = {
+      "lua-language-server",
+      -- "luacheck", installed with "brew install luacheck" due to deps issues
+      "stylua",
+    },
+    format = {
+      tabstop = 2,
+      softtabstop = 2,
+      shiftwidth = 2,
+      expandtab = true,
+    }
+  },
+  sh = {
+    lsp = {
+      config = default_lsp_config,
+      server = "bashls",
+    },
+    linter = { "shellcheck" },
+    formatter = { "shfmt" },
+    tools = {
+      "bash-language-server",
+      "shellcheck",
+      "shfmt",
+    },
+  },
+  python = {
+    lsp = {
+      config = default_lsp_config,
+      server = "basedpyright",
+    },
+    linter = { "ruff" },
+    formatter = function(bufnr)
+      if require("conform").get_formatter_info("ruff_format", bufnr).available then
+        return { "ruff_format" }
+      else
+        return { "isort", "black" }
+      end
+    end,
+    tools = {
+      "basedpyright",
+      "isort",
+      "black",
+      "ruff",
+      "mypy",
+    },
+  },
+  go = {
+    lsp = {
+      config = vim.tbl_deep_extend("force", default_lsp_config, {
+        settings = {
+          gopls = {
+            staticcheck = true,
+          },
+        },
+      }),
+      server = "gopls",
+    },
+    linter = {},
+    formatter = { "goimports", "gofmt" },
+    tools = {
+      "gopls",
+    },
+  },
+  markdown = {
+    lsp = {
+      config = default_lsp_config,
+      server = "marksman",
+    },
+    linter = { "vale" },
+    formatter = { "markdownlint", "prettier" },
+    tools = {
+      "marksman",
+      "markdownlint",
+      "vale",
+    },
+  },
+  rust = {
+    lsp = {
+      config = vim.tbl_deep_extend("force", default_lsp_config, {
         tools = {
-            "lua-language-server",
-            -- "luacheck", installed with "brew install luacheck" due to deps issues
-            "stylua",
+          inlay_hints = {
+            auto = false,
+          },
         },
+      }),
+      server = "rust_analyzer",
     },
-    sh = {
-        lsp = {
-            config = default_lsp_config,
-            server = "bashls",
-        },
-        linter = { "shellcheck" },
-        formatter = { "shfmt" },
-        tools = {
-            "bash-language-server",
-            "shellcheck",
-            "shfmt",
-        },
+    linter = {},
+    formatter = {},
+    tools = {
+      "rust-analyzer",
     },
-    python = {
-        lsp = {
-            config = default_lsp_config,
-            server = "basedpyright",
-        },
-        linter = { "ruff" },
-        formatter = function(bufnr)
-            if require("conform").get_formatter_info("ruff_format", bufnr).available then
-                return { "ruff_format" }
-            else
-                return { "isort", "black" }
-            end
-        end,
-        tools = {
-            "basedpyright",
-            "isort",
-            "black",
-            "ruff",
-            "mypy",
-        },
+  },
+  terraform = {
+    lsp = {
+      config = default_lsp_config,
+      server = "terraformls",
     },
-    go = {
-        lsp = {
-            config = vim.tbl_deep_extend("force", default_lsp_config, {
-                settings = {
-                    gopls = {
-                        staticcheck = true,
-                    },
-                },
-            }),
-            server = "gopls",
-        },
-        linter = {},
-        formatter = { "goimports", "gofmt" },
-        tools = {
-            "gopls",
-        },
+    linter = {},
+    formatter = {},
+    tools = {
+      "terraform-ls",
     },
-    markdown = {
-        lsp = {
-            config = default_lsp_config,
-            server = "marksman",
-        },
-        linter = { "vale" },
-        formatter = { "markdownlint", "prettier" },
-        tools = {
-            "marksman",
-            "markdownlint",
-            "vale",
-        },
+  },
+  puppet = {
+    -- openvox-editor-services isn't in lspconfig/mason; install it under rbenv:
+    --   gem install openvox-editor-services openvox
+    -- the server runs puppet-lint + voxpupuli plugins for diagnostics, but its
+    -- textDocument/formatting only aligns `=>` (and skips files > 4KB), so format
+    -- with `puppet-lint --fix` (installed as a dependency of the gem) instead
+    lsp = {
+      config = vim.tbl_deep_extend("force", default_lsp_config, {
+        cmd = { "openvox-languageserver", "--stdio" },
+        filetypes = { "puppet" },
+        root_markers = { { "Puppetfile", "metadata.json" }, ".git" },
+      }),
+      server = "openvox_ls",
     },
-    rust = {
-        lsp = {
-            config = vim.tbl_deep_extend("force", default_lsp_config, {
-                tools = {
-                    inlay_hints = {
-                        auto = false,
-                    },
-                },
-            }),
-            server = "rust_analyzer",
-        },
-        linter = {},
-        formatter = {},
-        tools = {
-            "rust-analyzer",
-        },
+    linter = {},
+    formatter = { "puppet-lint", lsp_format = "fallback" },
+    tools = {},
+    format = {
+      tabstop = 2,
+      shiftwidth = 2,
+      softtabstop = 2,
+      expandtab = true,
+    }
+  },
+  yaml = {
+    lsp = {
+      config = default_lsp_config,
+      server = "",
     },
-    terraform = {
-        lsp = {
-            config = default_lsp_config,
-            server = "terraformls",
-        },
-        linter = {},
-        formatter = {},
-        tools = {
-            "terraform-ls",
-        },
+    linter = { "yamllint" },
+    formatter = { "yamlfix" },
+    tools = {
+      "yamllint",
+      "yamlfix",
     },
-    puppet = {
-        -- openvox-editor-services isn't in lspconfig/mason; install it under rbenv:
-        --   gem install openvox-editor-services openvox
-        -- the server runs puppet-lint + voxpupuli plugins for diagnostics, but its
-        -- textDocument/formatting only aligns `=>` (and skips files > 4KB), so format
-        -- with `puppet-lint --fix` (installed as a dependency of the gem) instead
-        lsp = {
-            config = vim.tbl_deep_extend("force", default_lsp_config, {
-                cmd = { "openvox-languageserver", "--stdio" },
-                filetypes = { "puppet" },
-                root_markers = { { "Puppetfile", "metadata.json" }, ".git" },
-            }),
-            server = "openvox_ls",
-        },
-        linter = {},
-        formatter = { "puppet-lint", lsp_format = "fallback" },
-        tools = {},
+  },
+  json = {
+    lsp = {
+      config = default_lsp_config,
+      server = "",
     },
-    yaml = {
-        lsp = {
-            config = default_lsp_config,
-            server = "",
-        },
-        linter = { "yamllint" },
-        formatter = { "yamlfix" },
-        tools = {
-            "yamllint",
-            "yamlfix",
-        },
+    linter = { "jsonlint" },
+    formatter = { "prettier" },
+    tools = {
+      "jsonlint",
+      "prettier",
+      "prettierd",
     },
-    json = {
-        lsp = {
-            config = default_lsp_config,
-            server = "",
-        },
-        linter = { "jsonlint" },
-        formatter = { "prettier" },
-        tools = {
-            "jsonlint",
-            "prettier",
-            "prettierd",
-        },
+  },
+  html = {
+    lsp = {
+      config = default_lsp_config,
+      server = "html",
     },
-    html = {
-        lsp = {
-            config = default_lsp_config,
-            server = "html",
-        },
-        linter = {},
-        formatter = {},
-        tools = {
-            "html-lsp",
-        },
+    linter = {},
+    formatter = {},
+    tools = {
+      "html-lsp",
     },
-    svelte = {
-        lsp = {
-            config = default_lsp_config,
-            server = "svelte",
-        },
-        linter = {},
-        formatter = {},
-        tools = {
-            "svelte-language-server",
-        },
+  },
+  svelte = {
+    lsp = {
+      config = default_lsp_config,
+      server = "svelte",
     },
-    typescript = {
-        lsp = {
-            config = default_lsp_config,
-            server = "ts_ls",
-        },
-        linter = {},
-        formatter = {},
-        tools = {
-            "typescript-language-server",
-        },
+    linter = {},
+    formatter = {},
+    tools = {
+      "svelte-language-server",
     },
+  },
+  typescript = {
+    lsp = {
+      config = default_lsp_config,
+      server = "ts_ls",
+    },
+    linter = {},
+    formatter = {},
+    tools = {
+      "typescript-language-server",
+    },
+  },
 }
 local gh = "https://github.com/"
 
 -- Any build hooks get defined here, before any vim.pack.add so that
 -- install events for every plugin are caught
 vim.api.nvim_create_autocmd("PackChanged", {
-    callback = function(event)
-        local name = event.data.spec.name
-        local kind = event.data.kind
+  callback = function(event)
+    local name = event.data.spec.name
+    local kind = event.data.kind
 
-        if name == "markdown-preview.nvim" and (kind == "install" or kind == "update") then
-            if not event.data.active then
-                vim.cmd.packadd("markdown-preview.nvim")
-            end
-            vim.fn["mkdp#util#install"]()
-        end
+    if name == "markdown-preview.nvim" and (kind == "install" or kind == "update") then
+      if not event.data.active then
+        vim.cmd.packadd("markdown-preview.nvim")
+      end
+      vim.fn["mkdp#util#install"]()
+    end
 
-        if name == "nvim-treesitter" and kind == "update" then
-            if not event.data.active then
-                vim.cmd.packadd("nvim-treesitter")
-            end
-            require("nvim-treesitter").update()
-        end
-    end,
+    if name == "nvim-treesitter" and kind == "update" then
+      if not event.data.active then
+        vim.cmd.packadd("nvim-treesitter")
+      end
+      require("nvim-treesitter").update()
+    end
+  end,
 })
 
 -- treesitter and auto-installer
@@ -309,25 +321,39 @@ ts.install { 'latex', 'regex' } -- install languages for compatibility outside f
 local available_langauges = {}  -- build a tiny cache
 for _, lang in ipairs(ts.get_available()) do available_langauges[lang] = true end
 vim.api.nvim_create_autocmd("FileType", {
-    callback = function(args)
-        local buf = args.buf
-        -- map filetype to parser name (e.g. sh -> bash, typescriptreact -> tsx)
-        local lang = vim.treesitter.language.get_lang(args.match)
-        if not lang or not available_langauges[lang] then
-            return
-        end
-        ts.install(lang):await(function()
-            -- install is async; the user may have closed or left this buffer
-            if not vim.api.nvim_buf_is_valid(buf) then
-                return
-            end
-            vim.treesitter.start(buf, lang)
-            vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-            for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-                vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
-            end
-        end)
-    end,
+  callback = function(args)
+    local buf = args.buf
+    -- map filetype to parser name (e.g. sh -> bash, typescriptreact -> tsx)
+    local lang = vim.treesitter.language.get_lang(args.match)
+    if not lang or not available_langauges[lang] then
+      return
+    end
+    ts.install(lang):await(function()
+      -- install is async; the user may have closed or left this buffer
+      if not vim.api.nvim_buf_is_valid(buf) then
+        return
+      end
+      vim.treesitter.start(buf, lang)
+      vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+        vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+      end
+    end)
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("CustomIndent", { clear = true }),
+  callback = function(args)
+    local lang = languages[args.match]
+    local fmt = lang and lang.format
+    if not fmt then return end
+    for _, o in ipairs({ "tabstop", "shiftwidth", "softtabstop", "expandtab" }) do
+      if fmt[o] ~= nil then
+        vim.bo[args.buf][o] = fmt[o]
+      end
+    end
+  end,
 })
 
 -- theme
@@ -335,7 +361,7 @@ vim.api.nvim_create_autocmd("FileType", {
 local theme = "cyberdream"
 vim.pack.add({ gh .. "scottmckendry/cyberdream.nvim" })
 require("cyberdream").setup({
-    italic_comments = true,
+  italic_comments = true,
 })
 
 -- local theme = "sonokai"
@@ -358,11 +384,11 @@ vim.cmd.colorscheme(theme)
 
 -- dependencies
 vim.pack.add({
-    gh .. "nvim-tree/nvim-web-devicons",
-    gh .. "echasnovski/mini.icons",
-    gh .. "nvim-lua/plenary.nvim",
-    gh .. "MunifTanjim/nui.nvim",
-    gh .. "rafamadriz/friendly-snippets",
+  gh .. "nvim-tree/nvim-web-devicons",
+  gh .. "echasnovski/mini.icons",
+  gh .. "nvim-lua/plenary.nvim",
+  gh .. "MunifTanjim/nui.nvim",
+  gh .. "rafamadriz/friendly-snippets",
 })
 
 
@@ -377,25 +403,25 @@ require("fidget").setup()
 vim.pack.add({ gh .. "folke/snacks.nvim" })
 local snacks = require("snacks")
 snacks.setup({
-    bigfile = { enabled = true },
-    dashboard = { enabled = false },
-    image = { enabled = true },
-    indent = {
-        enabled = true,
-        animate = {
-            enabled = false,
-        },
+  bigfile = { enabled = true },
+  dashboard = { enabled = false },
+  image = { enabled = true },
+  indent = {
+    enabled = true,
+    animate = {
+      enabled = false,
     },
-    input = { enabled = false },
-    notifier = {
-        enabled = true,
-        timeout = 3000,
-    },
-    quickfile = { enabled = false },
-    scroll = { enabled = false },
-    statuscolumn = { enabled = false },
-    words = { enabled = true },
-    picker = { enabled = true },
+  },
+  input = { enabled = false },
+  notifier = {
+    enabled = true,
+    timeout = 3000,
+  },
+  quickfile = { enabled = false },
+  scroll = { enabled = false },
+  statuscolumn = { enabled = false },
+  words = { enabled = true },
+  picker = { enabled = true },
 })
 -- git pickers
 vim.keymap.set("n", "<leader>gb", function() snacks.git.blame_line() end, { desc = "Git Blame Line" })
@@ -422,12 +448,12 @@ vim.keymap.set("n", "<leader>nn", function() Snacks.notifier.show_history() end,
 vim.pack.add({ gh .. "ibhagwan/fzf-lua" })
 local fzf = require("fzf-lua")
 fzf.setup({
-    fzf_colors = true,
-    keymap = {
-        fzf = {
-            ["ctrl-q"] = "select-all+accept",
-        },
+  fzf_colors = true,
+  keymap = {
+    fzf = {
+      ["ctrl-q"] = "select-all+accept",
     },
+  },
 })
 
 vim.pack.add({ 'https://github.com/saghen/blink.lib', 'https://github.com/saghen/blink.cmp' })
@@ -437,117 +463,117 @@ cmp.setup()
 
 -- autocomplete entries
 vim.api.nvim_create_autocmd("InsertEnter", {
-    once = true,
-    callback = function()
-        require("blink.cmp").setup({
-            keymap = { preset = "default" },
+  once = true,
+  callback = function()
+    require("blink.cmp").setup({
+      keymap = { preset = "default" },
 
-            sources = {
-                default = { "lsp", "path", "snippets", "buffer" },
+      sources = {
+        default = { "lsp", "path", "snippets", "buffer" },
+      },
+      completion = {
+        documentation = { auto_show = false },
+        menu = {
+          draw = {
+            components = {
+              label_description = {
+                text = function(ctx)
+                  return ctx.label_description ~= "" and ctx.label_description or ctx.item.detail
+                end,
+              },
             },
-            completion = {
-                documentation = { auto_show = false },
-                menu = {
-                    draw = {
-                        components = {
-                            label_description = {
-                                text = function(ctx)
-                                    return ctx.label_description ~= "" and ctx.label_description or ctx.item.detail
-                                end,
-                            },
-                        },
-                    },
-                },
-            },
-        })
-    end,
+          },
+        },
+      },
+    })
+  end,
 })
 
 -- gutter signs for git
 vim.pack.add({ gh .. "lewis6991/gitsigns.nvim" })
 require("gitsigns").setup({
-    signs = {
-        add = { text = "+" },
-        change = { text = "~" },
-        delete = { text = "_" },
-        topdelete = { text = "‾" },
-        changedelete = { text = "~" },
-    },
+  signs = {
+    add = { text = "+" },
+    change = { text = "~" },
+    delete = { text = "_" },
+    topdelete = { text = "‾" },
+    changedelete = { text = "~" },
+  },
 })
 
 -- lua status line
 vim.pack.add({ gh .. "nvim-lualine/lualine.nvim" })
 require("lualine").setup({
-    options = {
-        section_separators = "",
-        component_separators = "",
-        theme = theme,
-    },
+  options = {
+    section_separators = "",
+    component_separators = "",
+    theme = theme,
+  },
 })
 
 -- bootstrap LSP servers
 vim.pack.add({ gh .. "neovim/nvim-lspconfig" })
 for _, config in pairs(languages) do
-    if config.lsp.server ~= "" then
-        vim.lsp.config(config.lsp.server, config.lsp.config)
-        vim.lsp.enable(config.lsp.server)
-    end
+  if config.lsp.server ~= "" then
+    vim.lsp.config(config.lsp.server, config.lsp.config)
+    vim.lsp.enable(config.lsp.server)
+  end
 end
 
 -- mason installs binaries for me
 vim.pack.add({ gh .. "WhoIsSethDaniel/mason-tool-installer.nvim" })
 vim.pack.add({ gh .. "williamboman/mason.nvim" })
 require("mason").setup({
-    ui = {
-        icons = {
-            package_installed = "✓",
-            package_pending = "➜",
-            package_uninstalled = "✗",
-        },
+  ui = {
+    icons = {
+      package_installed = "✓",
+      package_pending = "➜",
+      package_uninstalled = "✗",
     },
+  },
 })
 local tools = {}
 for _, config in pairs(languages) do
-    if config.tools then
-        for _, t in ipairs(config.tools) do
-            table.insert(tools, t)
-        end
+  if config.tools then
+    for _, t in ipairs(config.tools) do
+      table.insert(tools, t)
     end
+  end
 end
 require("mason-tool-installer").setup({
-    ensure_installed = tools,
-    run_on_start = true,
-    start_delay = 3000,
-    debounce_hours = 12
+  ensure_installed = tools,
+  run_on_start = true,
+  start_delay = 3000,
+  debounce_hours = 12
 })
 
 -- i like a file tree, sue me
 vim.pack.add({ { src = gh .. "nvim-neo-tree/neo-tree.nvim", version = vim.version.range("3") } })
 require("neo-tree").setup({
-    close_if_last_window = true,
-    window = {
-        width = 50,
-        position = "right",
-        mappings = {
-            ["<C-b>"] = false,
-            ["<C-f>"] = false,
-        },
+  close_if_last_window = true,
+  window = {
+    width = 50,
+    position = "right",
+    mappings = {
+      ["<C-b>"] = false,
+      ["<C-f>"] = false,
     },
-    filesystem = {
-        filtered_items = {
-            visible = true,
-            hide_dotfiles = false,
-            hide_gitignored = false,
-        },
+  },
+  filesystem = {
+    filtered_items = {
+      visible = true,
+      hide_dotfiles = false,
+      hide_gitignored = false,
     },
-    event_handlers = {
-        {
-            event = "file_opened",
-            handler = function()
-                require("neo-tree.command").execute({ action = "close" })
-            end,
-        },
+  },
+  event_handlers = {
+    {
+      event = "file_opened",
+      handler = function()
+        require("neo-tree.command").execute({ action = "close" })
+      end,
     },
+  },
 })
 vim.keymap.set("n", "<c-b>", ":Neotree toggle<CR>", { silent = true, desc = "Toggle neo-tree" })
 vim.keymap.set("n", "<leader>b", ":Neotree reveal<CR>", { silent = true, desc = "Reveal active file with neo-tree" })
@@ -568,22 +594,22 @@ vim.keymap.set("n", "<leader>tt", "<cmd>Trouble diagnostics toggle<cr>", { desc 
 -- quality of life for qfl
 vim.pack.add({ gh .. "stevearc/quicker.nvim" })
 require("quicker").setup({
-    keys = {
-        {
-            ">",
-            function()
-                require("quicker").expand({ before = 2, after = 2, add_to_existing = true })
-            end,
-            desc = "Expand quickfix context",
-        },
-        {
-            "<",
-            function()
-                require("quicker").collapse()
-            end,
-            desc = "Collapse quickfix context",
-        },
+  keys = {
+    {
+      ">",
+      function()
+        require("quicker").expand({ before = 2, after = 2, add_to_existing = true })
+      end,
+      desc = "Expand quickfix context",
     },
+    {
+      "<",
+      function()
+        require("quicker").collapse()
+      end,
+      desc = "Collapse quickfix context",
+    },
+  },
 })
 vim.keymap.set("n", "<leader>qq", function() require("quicker").toggle() end, { desc = "Toggle quickfix" })
 vim.keymap.set("n", "<leader>qc", function() vim.fn.setqflist({}) end, { desc = "Clear quickfix list" })
@@ -600,53 +626,53 @@ require("nvim-surround").setup()
 vim.pack.add({ gh .. "mfussenegger/nvim-lint" })
 local lint = require("lint")
 lint.linters.luacheck = vim.tbl_deep_extend("force", lint.linters.luacheck, {
-    cmd = "luacheck",
-    args = { "--formatter", "plain", "--codes", "--ranges", "--globals", "vim", "-" },
+  cmd = "luacheck",
+  args = { "--formatter", "plain", "--codes", "--ranges", "--globals", "vim", "-" },
 })
 lint.linters_by_ft = {
-    yaml = languages.yaml.linter,
-    python = languages.python.linter,
-    lua = languages.lua.linter,
-    sh = languages.sh.linter,
-    bash = languages.sh.linter,
-    zsh = languages.sh.linter,
-    markdown = languages.markdown.linter,
+  yaml = languages.yaml.linter,
+  python = languages.python.linter,
+  lua = languages.lua.linter,
+  sh = languages.sh.linter,
+  bash = languages.sh.linter,
+  zsh = languages.sh.linter,
+  markdown = languages.markdown.linter,
 }
 vim.api.nvim_create_autocmd({ "InsertLeave", "BufWritePost" }, {
-    callback = function()
-        require("lint").try_lint()
-    end,
+  callback = function()
+    require("lint").try_lint()
+  end,
 })
 
 -- format my stuff
 vim.pack.add({ gh .. "stevearc/conform.nvim" })
 local conform = require("conform")
 conform.setup({
-    default_format_opts = {
-        lsp_format = "prefer",
-    },
-    formatters_by_ft = {
-        lua = languages.lua.formatter,
-        python = languages.python.formatter,
-        sh = languages.sh.formatter,
-        markdown = languages.markdown.formatter,
-        yaml = languages.yaml.formatter,
-        go = languages.go.formatter,
-        json = languages.json.formatter,
-        puppet = languages.puppet.formatter,
-        ["_"] = { "trim_whitespace" },
-    },
+  default_format_opts = {
+    lsp_format = "prefer",
+  },
+  formatters_by_ft = {
+    lua = languages.lua.formatter,
+    python = languages.python.formatter,
+    sh = languages.sh.formatter,
+    markdown = languages.markdown.formatter,
+    yaml = languages.yaml.formatter,
+    go = languages.go.formatter,
+    json = languages.json.formatter,
+    puppet = languages.puppet.formatter,
+    ["_"] = { "trim_whitespace" },
+  },
 })
 vim.keymap.set("n", "<leader>fs", function() conform.format({ async = true }) end,
-    { desc = "LSP Format", silent = true })
+  { desc = "LSP Format", silent = true })
 
 -- auto pairs of brackets, etc
 vim.pack.add({ gh .. "windwp/nvim-autopairs" })
 vim.api.nvim_create_autocmd("InsertEnter", {
-    once = true,
-    callback = function()
-        require("nvim-autopairs").setup()
-    end,
+  once = true,
+  callback = function()
+    require("nvim-autopairs").setup()
+  end,
 })
 
 -- hex codes highlight to their colors
@@ -655,43 +681,43 @@ require("nvim-highlight-colors").setup()
 
 -- markdown rendering and preview
 vim.pack.add({
-    gh .. 'MeanderingProgrammer/render-markdown.nvim',
+  gh .. 'MeanderingProgrammer/render-markdown.nvim',
 })
 require("render-markdown").setup()
 vim.keymap.set("n", "<leader>md", function() require('render-markdown').toggle() end,
-    { desc = "Markdown: Toggle formatting", silent = true })
+  { desc = "Markdown: Toggle formatting", silent = true })
 vim.pack.add({
-    gh .. 'iamcco/markdown-preview.nvim',
+  gh .. 'iamcco/markdown-preview.nvim',
 })
 
 -- this flashes the current selection when I yank it
 vim.api.nvim_create_autocmd("TextYankPost", {
-    desc = "Highlight when yanking text",
-    group = vim.api.nvim_create_augroup("highlight-yank", { clear = true }),
-    callback = function()
-        vim.hl.hl_op()
-    end,
+  desc = "Highlight when yanking text",
+  group = vim.api.nvim_create_augroup("highlight-yank", { clear = true }),
+  callback = function()
+    vim.hl.hl_op()
+  end,
 })
 
 -- this will toggle the visibility of whitespace characters
 function ToggleWhitespaceVisibility()
-    vim.opt.list = not vim.opt.list:get()
+  vim.opt.list = not vim.opt.list:get()
 end
 
 -- nice function for recursively printing tables in lua
 function Tprint(tbl, indent)
-    if not indent then
-        indent = 0
+  if not indent then
+    indent = 0
+  end
+  for k, v in pairs(tbl) do
+    local formatting = string.rep("  ", indent) .. k .. ": "
+    if type(v) == "table" then
+      print(formatting)
+      Tprint(v, indent + 1)
+    else
+      print(formatting .. tostring(v))
     end
-    for k, v in pairs(tbl) do
-        local formatting = string.rep("  ", indent) .. k .. ": "
-        if type(v) == "table" then
-            print(formatting)
-            Tprint(v, indent + 1)
-        else
-            print(formatting .. tostring(v))
-        end
-    end
+  end
 end
 
 -- centering screen on next find results
@@ -706,14 +732,14 @@ vim.keymap.set("n", "J", "mzJ`z")
 
 -- 0.13 made Q add multicursors; restore Q = replay last recorded macro
 vim.keymap.set("n", "Q", function()
-    local reg = vim.fn.reg_recorded()
-    return reg == "" and "" or ("@" .. reg)
+  local reg = vim.fn.reg_recorded()
+  return reg == "" and "" or ("@" .. reg)
 end, { expr = true, desc = "Replay last recorded macro" })
 vim.keymap.set("x", "Q", function()
-    if vim.fn.mode() == "V" then
-        return ":normal! @" .. vim.fn.reg_recorded() .. "<CR>"
-    end
-    return "Q"
+  if vim.fn.mode() == "V" then
+    return ":normal! @" .. vim.fn.reg_recorded() .. "<CR>"
+  end
+  return "Q"
 end, { silent = true, expr = true, desc = "Replay last macro on each selected line" })
 
 -- delete single character without copying into register
@@ -753,7 +779,7 @@ vim.keymap.set('n', "<leader>ls", fzf.lsp_document_symbols, { desc = "LSP: Docum
 vim.keymap.set("n", "<leader>lr", "<cmd>lsp restart<cr>", { desc = "LSP: Restart LSP server" })
 vim.keymap.set("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", { desc = "LSP: Show LSP info" })
 vim.keymap.set("n", "<leader>lh", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end,
-    { desc = "LSP: Toggle LSP inlay hints" })
+  { desc = "LSP: Toggle LSP inlay hints" })
 vim.keymap.set("n", "gn", vim.lsp.buf.rename, { desc = "LSP: Rename Symbol" })
 vim.keymap.set("n", "<F2>", vim.lsp.buf.rename, { desc = "LSP: Rename Symbol" })
 vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP: Code Action" })
